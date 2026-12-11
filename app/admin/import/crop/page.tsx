@@ -1,5 +1,6 @@
 import { and, asc, eq } from "drizzle-orm";
 import Link from "next/link";
+import { requireAdminPage } from "@/lib/auth";
 import { db, images, paintings } from "@/db";
 import { detectPaintingRect } from "@/lib/detectCrop";
 import a from "../../admin.module.css";
@@ -19,6 +20,8 @@ const BATCH = 40;
  * would make bulk approval impossible.
  */
 export default async function CropPass() {
+  await requireAdminPage();
+
   const rows = db
     .select({
       paintingId: paintings.id,

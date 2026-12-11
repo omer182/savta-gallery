@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { db, paintings } from "@/db";
-import { getSession } from "@/lib/auth";
+import { canEditPainting, getSession } from "@/lib/auth";
 import { revalidateAll } from "@/lib/revalidate";
 import {
   deletePainting,
@@ -21,7 +21,7 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
   if (!body) return Response.json({ error: "Bad request" }, { status: 400 });
 
   const [current] = db
-    .select({ status: paintings.status })
+    .select({ status: paintings.status, createdBy: paintings.createdBy })
     .from(paintings)
     .where(eq(paintings.id, id))
     .limit(1)
@@ -33,6 +33,13 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
   // would block a non-admin from saving ordinary edits.
   const changingStatus = !!body.status && body.status !== current.status;
   if (changingStatus && session.role !== "admin") {
+    return Response.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  // The artist may edit drafts and anything she added herself, published or
+  // not. Published work that came from the admin or the bulk import is
+  // admin-only, so her long-lived session cannot rewrite the public archive.
+  if (!canEditPainting(session, current)) {
     return Response.json({ error: "Forbidden" }, { status: 403 });
   }
 

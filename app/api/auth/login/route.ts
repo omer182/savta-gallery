@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { rateLimit, roleForPassword } from "@/lib/auth";
+import { loginThrottled, rateLimit, recordLoginFailure, roleForPassword } from "@/lib/auth";
 import { authLog, describeRequest } from "@/lib/authLog";
 import { COOKIE_NAME, cookieOptions, createToken, requestIsSecure } from "@/lib/session";
 
@@ -11,6 +11,16 @@ export async function POST(req: NextRequest) {
 
   if (!rateLimit(ip)) {
     return Response.json({ error: "יותר מדי ניסיונות. נסו שוב בעוד דקה." }, { status: 429 });
+  }
+
+  // Checked before the password is looked at, so a tripped throttle costs no
+  // argon2 work and tells a guesser nothing about the attempt.
+  if (loginThrottled()) {
+    authLog("login:throttled", { reason: "too many failed logins from all addresses" });
+    return Response.json(
+      { error: "יותר מדי ניסיונות כניסה שגויים. נסו שוב בעוד כמה דקות." },
+      { status: 429, headers: { "Retry-After": "600" } },
+    );
   }
 
   authLog("login:request", describeRequest(req));
@@ -25,6 +35,7 @@ export async function POST(req: NextRequest) {
   if (!role) {
     // Deliberately does not say whether the password was close, or which role
     // it nearly matched.
+    recordLoginFailure(ip);
     authLog("login:rejected", { reason: "no role matched this password" });
     return Response.json({ error: "סיסמה שגויה." }, { status: 401 });
   }

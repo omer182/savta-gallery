@@ -1,6 +1,7 @@
 import { asc, eq, isNotNull } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { requireAdminPage } from "@/lib/auth";
 import { db, paintings, tags } from "@/db";
 import { fallbackUrl } from "@/lib/imageUrls";
 import { getImages, getTagsFor } from "@/lib/queries";
@@ -13,6 +14,8 @@ import { PaintingEditor } from "./PaintingEditor";
 export const dynamic = "force-dynamic";
 
 export default async function EditPainting({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdminPage();
+
   const id = Number((await params).id);
   const [painting] = db.select().from(paintings).where(eq(paintings.id, id)).limit(1).all();
   if (!painting) notFound();

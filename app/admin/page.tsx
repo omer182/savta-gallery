@@ -1,5 +1,6 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import Link from "next/link";
+import { requireAdminPage } from "@/lib/auth";
 import { db, images, paintings } from "@/db";
 import { fallbackUrl } from "@/lib/imageUrls";
 import { sweepOrphanImages } from "@/lib/mutations";
@@ -17,6 +18,8 @@ const STATUS_CLASS = {
 } as const;
 
 export default async function AdminHome() {
+  await requireAdminPage();
+
   // Uploads abandoned mid-flow leave orphan rows; this is the only place that
   // notices, so it sweeps rather than relying on a cron.
   sweepOrphanImages();

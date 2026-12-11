@@ -36,7 +36,12 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ path: strin
   // Only derivatives are public. Originals are the uncropped frames — for
   // imported paintings they still contain the wall and the numbered sticky
   // note — and are served solely to the crop pass.
-  if (segments[0] !== "derived") {
+  //
+  // Decided from the RESOLVED path, never from the first URL segment: route
+  // params arrive percent-decoded, so `derived/..%2foriginals/…` has
+  // segments[0] === "derived" and still resolves into originals/.
+  const isDerived = abs.startsWith(path.join(root, "derived") + path.sep);
+  if (!isDerived) {
     const session = await getSession();
     if (session?.role !== "admin") return new Response("Not found", { status: 404 });
   }
@@ -76,7 +81,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ path: strin
       // Derivative filenames are content-hashed, so the bytes behind a URL
       // never change. Originals are admin-only and must not be cached publicly.
       "Cache-Control":
-        segments[0] === "derived"
+        isDerived
           ? "public, max-age=31536000, immutable"
           : "private, no-store",
     },

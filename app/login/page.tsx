@@ -6,6 +6,23 @@ import a from "@/app/admin/admin.module.css";
 import s from "./login.module.css";
 
 /**
+ * `?next=` is attacker-controllable (anyone can send her a link to /login), so
+ * it is only honoured when it stays on this site. A prefix test is not enough:
+ * `//evil.example` and `/\\evil.example` both start with "/" and both leave.
+ * Resolving it the way the browser will and comparing origins has no such gaps.
+ */
+function sameOriginPath(next: string | null): string | null {
+  if (!next || !next.startsWith("/")) return null;
+  try {
+    const url = new URL(next, window.location.origin);
+    if (url.origin !== window.location.origin) return null;
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * One field, no username — the password determines the role (PLAN.md §3).
  * One field is one less thing to confuse her.
  */
@@ -76,7 +93,7 @@ export default function LoginPage() {
       }
 
       const requested = new URLSearchParams(window.location.search).get("next");
-      const target = requested?.startsWith("/") ? requested : (data.next ?? "/admin/add");
+      const target = sameOriginPath(requested) ?? data.next ?? "/admin/add";
 
       // A full page load, not router.push(). The destination is behind
       // middleware that reads the session cookie, and a client-side navigation

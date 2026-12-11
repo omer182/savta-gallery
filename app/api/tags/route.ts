@@ -3,10 +3,22 @@ import type { NextRequest } from "next/server";
 import { db, tags } from "@/db";
 import { getSession } from "@/lib/auth";
 import { upsertTags } from "@/lib/mutations";
+import { listTagsInUse } from "@/lib/queries";
 
+/**
+ * Signed-in roles get the whole vocabulary (the add flow picks from it).
+ * Everyone else gets only tags attached to a published painting — a tag that
+ * exists solely on drafts says something about unpublished work.
+ */
 export async function GET() {
-  const rows = db.select({ name: tags.name }).from(tags).orderBy(asc(tags.name)).all();
-  return Response.json({ tags: rows.map((t) => t.name) });
+  const session = await getSession();
+  const rows = session
+    ? db.select({ name: tags.name }).from(tags).orderBy(asc(tags.name)).all()
+    : listTagsInUse();
+  return Response.json(
+    { tags: rows.map((t) => t.name) },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }
 
 /**

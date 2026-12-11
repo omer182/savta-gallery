@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
-import { db, images } from "@/db";
-import { getSession } from "@/lib/auth";
+import { eq } from "drizzle-orm";
+import { db, images, paintings } from "@/db";
+import { canEditPainting, getSession } from "@/lib/auth";
 import { storeOriginal } from "@/lib/images";
 import { enqueue } from "@/lib/queue";
 
@@ -32,6 +33,29 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "התמונה גדולה מדי." }, { status: 413 });
   }
 
+  // Usually absent: the upload starts at crop-confirm, before she has finished
+  // typing, so the image is an orphan until save attaches it.
+  //
+  // When a painting IS named, the upload becomes that painting's photograph
+  // straight away, so it is an edit of that painting and must pass the same
+  // rule as PATCH — checked before anything is written to disk. Orphan uploads
+  // need no such check: attachImages only ever claims an unattached image for
+  // the painting being saved.
+  const raw = Number(form?.get("paintingId"));
+  const paintingId = Number.isInteger(raw) && raw > 0 ? raw : null;
+  if (paintingId !== null) {
+    const [target] = db
+      .select({ status: paintings.status, createdBy: paintings.createdBy })
+      .from(paintings)
+      .where(eq(paintings.id, paintingId))
+      .limit(1)
+      .all();
+    if (!target) return Response.json({ error: "Not found" }, { status: 404 });
+    if (!canEditPainting(session, target)) {
+      return Response.json({ error: "Forbidden" }, { status: 403 });
+    }
+  }
+
   const buf = Buffer.from(await file.arrayBuffer());
 
   let stored;
@@ -41,10 +65,6 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "לא הצלחנו לקרוא את התמונה." }, { status: 400 });
   }
 
-  // Usually absent: the upload starts at crop-confirm, before she has finished
-  // typing, so the image is an orphan until save attaches it.
-  const raw = Number(form?.get("paintingId"));
-  const paintingId = Number.isFinite(raw) && raw > 0 ? raw : null;
   const isPrimary = form?.get("isPrimary") !== "false";
 
   const [row] = db

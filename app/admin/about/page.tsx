@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { requireAdminPage } from "@/lib/auth";
 import { db, images } from "@/db";
 import { fallbackUrl } from "@/lib/imageUrls";
 import { getPage } from "@/lib/queries";
@@ -10,6 +11,8 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "עמוד אודות" };
 
 export default async function AdminAbout() {
+  await requireAdminPage();
+
   const page = getPage("about");
 
   const portrait = page?.portraitImageId

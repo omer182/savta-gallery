@@ -1,5 +1,6 @@
 import { and, asc, eq, notInArray } from "drizzle-orm";
 import Link from "next/link";
+import { requireAdminPage } from "@/lib/auth";
 import { db, images, paintings } from "@/db";
 import { fallbackUrl } from "@/lib/imageUrls";
 import a from "../../admin.module.css";
@@ -21,6 +22,8 @@ export default async function StoriesPass({
 }: {
   searchParams: Promise<{ skip?: string }>;
 }) {
+  await requireAdminPage();
+
   // "Come back to this later" must advance, not reload the same painting, so
   // deferred ids ride along in the URL for this sitting.
   const skip = ((await searchParams).skip ?? "")
