@@ -1,7 +1,7 @@
 /**
  * Bulk import for the digitization sessions — PLAN.md §11.
  *
- *   npm run import -- <session-dir> [--dry-run] [--mode name|exif] [--gap 30]
+ *   npm run import -- <session-dir> [--dry-run] [--mode name|exif] [--gap 30] [--cropped]
  *
  * Runs on the home server, never against a network share: SQLite over SMB/NFS
  * breaks file locking and can corrupt the database.
@@ -22,6 +22,9 @@
  * files of a sticky note, and any failure to regenerate them would publish
  * photographs of paintings with notes taped beside them. Rows land as
  * needs_crop, and the crop pass triggers processing.
+ *
+ * The exception is --cropped: the photos are finished pictures with nothing to
+ * cut away, so derivatives are built here and the rows skip the crop pass.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -31,6 +34,7 @@ import { db, images, paintings, paintingTags } from "@/db";
 import { storeOriginal } from "@/lib/images";
 import { createPainting, upsertTags } from "@/lib/mutations";
 import { DATA_DIR } from "@/lib/paths";
+import { processNow } from "@/lib/queue";
 
 const PHOTO_EXT = /\.(jpe?g|png|webp)$/i;
 const AUDIO_EXT = /\.(m4a|mp3|wav|aac|ogg)$/i;
@@ -57,6 +61,7 @@ function parseArgs() {
   return {
     dir,
     dry,
+    cropped: argv.includes("--cropped"),
     gapSeconds: Number.isFinite(gap) && gap > 0 ? gap : 30,
     mode: mode === "name" || mode === "exif" ? mode : null,
   };
@@ -192,9 +197,9 @@ function groupByExif(photos: Photo[], rows: Row[], gapSeconds: number): Entry[] 
 }
 
 async function main() {
-  const { dir, dry, gapSeconds, mode } = parseArgs();
+  const { dir, dry, cropped, gapSeconds, mode } = parseArgs();
   if (!dir) {
-    console.error("usage: npm run import -- <session-dir> [--dry-run] [--mode name|exif]");
+    console.error("usage: npm run import -- <session-dir> [--dry-run] [--mode name|exif] [--cropped]");
     process.exit(1);
   }
 
@@ -323,7 +328,8 @@ async function main() {
     for (let j = 0; j < e.files.length; j++) {
       const buf = fs.readFileSync(e.files[j]!.file);
       const stored = await storeOriginal(buf);
-      db.insert(images)
+      const [img] = db
+        .insert(images)
         .values({
           paintingId: painting.id,
           originalPath: stored.relPath,
@@ -331,10 +337,12 @@ async function main() {
           exifJson: stored.exif ? JSON.stringify(stored.exif) : null,
           isPrimary: j === 0,
           sortOrder: j,
-          // Deliberately left pending: the crop pass triggers processing.
+          // Left pending: the crop pass triggers processing, unless --cropped.
           processingStatus: "pending",
         })
-        .run();
+        .returning({ id: images.id })
+        .all();
+      if (cropped) await processNow(img!.id, null);
     }
 
     const memo = audioByNum.get(e.num) ?? (useName ? undefined : audio[created]);
@@ -349,7 +357,7 @@ async function main() {
     }
 
     db.update(paintings)
-      .set({ needsCrop: true, needsReview: true })
+      .set({ needsCrop: !cropped, needsReview: true })
       .where(eq(paintings.id, painting.id))
       .run();
 
@@ -357,8 +365,12 @@ async function main() {
     if (created % 25 === 0) console.log(`  … ${created}/${importable.length}`);
   }
 
-  console.log(`\ndone: ${created} paintings imported as drafts, awaiting crop.`);
-  console.log("next: /admin/import/crop  →  then /admin/import/stories\n");
+  console.log(`\ndone: ${created} paintings imported as drafts${cropped ? "" : ", awaiting crop"}.`);
+  console.log(
+    cropped
+      ? "next: /admin/import/stories, then publish\n"
+      : "next: /admin/import/crop  →  then /admin/import/stories\n",
+  );
 }
 
 void main();

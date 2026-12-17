@@ -25,7 +25,7 @@ export async function SiteHeader({ current, count }: { current?: string; count?:
           <Link className={s.marque} href="/gallery">
             <h1>{ARTIST_NAME}</h1>
             {count !== undefined && (
-              <div className={s.sub}>{count} ציורים · 1974–2026</div>
+              <div className={s.sub}>{count} ציורים · 1998–2026</div>
             )}
           </Link>
           <nav className={s.nav}>

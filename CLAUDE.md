@@ -54,9 +54,11 @@ Cloudflare owned by the user. All state is `/data` (db + images); off-site backu
   touch** and hover-revealed on a mouse; either way it is `pointer-events: none`, because
   a tap anywhere on a tile opens the painting. No first tap ever means anything else.
 - Grid cards are real `<a href>` — keyboard reachable, crawlable, visible focus ring.
-- **One painting, one image.** No multi-image UI anywhere — no thumbnail strip on the
-  painting page, no second upload in the editor. Enforced in `attachImages()`: the
-  first id wins and a new photograph detaches the old one (PLAN.md §5).
+- **One main image, at most one more.** The main image is the staged picture and is the only
+  one used on the wall, in search and in shares. The second is the canvas on its own, and
+  appears only on the painting page, behind a two-thumbnail switch. It comes from the bulk
+  importer (`12.jpg` + `12b.jpg`); there is no second upload in the editor. In
+  `attachImages()` the first id wins and a new photograph detaches the old ones (PLAN.md §5).
 - Never modify a stored original. Strip metadata from public derivatives.
 - Content-hashed derivative URLs → `Cache-Control: immutable`. Admin + API routes uncached.
 - Respect `prefers-reduced-motion`. Responsive to 360px.

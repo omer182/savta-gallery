@@ -275,13 +275,14 @@ paintings_fts  FTS5(title, story, tags_text) — synced on write
 
 Notes:
 
-- **A painting has exactly one image.** Decided after the first build: the archive
-  is one photograph per work, and a thumbnail strip on the painting page was UI for
-  a case that never occurs. The `images` table keeps `painting_id`, `is_primary` and
-  `sort_order` — schema churn buys nothing, and a second angle may matter one day —
-  but there is no way to add a second image and no UI that would show one.
+- **A painting has one main image and at most one more.** (Changed 2026-12-17; it used
+  to be exactly one.) The main image (`is_primary`) is the staged picture; the second is
+  the cropped canvas with no setup around it. Only the painting page shows the second,
+  behind a two-thumbnail switch. It arrives through the bulk importer as a second frame
+  (`12.jpg` + `12b.jpg`, with `--cropped` for finished pictures); the editor still
+  uploads a single photograph.
   - Enforced in `attachImages()` (`lib/mutations.ts`), not merely in the UI: only
-    the first id is taken, and attaching a new photograph **detaches** the old one.
+    the first id is taken, and attaching a new photograph **detaches** the old ones, the second photo included.
   - The replaced row is orphaned rather than deleted, so `sweepOrphanImages()`
     collects it a day later and a mistaken swap stays recoverable until then.
   - Re-cropping never adds a row — it rewrites the derivatives of the same image

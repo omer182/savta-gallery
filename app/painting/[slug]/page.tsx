@@ -5,13 +5,13 @@ import { notFound } from "next/navigation";
 import { asc, isNotNull } from "drizzle-orm";
 import { PaintingEditor } from "@/app/admin/paintings/[id]/PaintingEditor";
 import { db, paintings as paintingsTable, tags as tagsTable } from "@/db";
-import { BlurImage } from "@/components/BlurImage";
 import { InlineAdmin } from "@/components/InlineAdmin";
 import { getSession } from "@/lib/auth";
 import g from "@/components/gallery.module.css";
+import { PaintingPhotos, type PhotoView } from "@/components/PaintingPhotos";
 import { Placard } from "@/components/Placard";
 import { PublicShell } from "@/components/PublicShell";
-import { fallbackUrl, srcSet } from "@/lib/imageUrls";
+import { DERIVATIVE_WIDTHS, derivativeUrl, fallbackUrl, srcSet } from "@/lib/imageUrls";
 import { getImages, getPaintingByPublicId, getTagsFor, neighbours } from "@/lib/queries";
 import { paintingHref, paintingSlug, publicIdFromSlug } from "@/lib/slug";
 import { thumbhashDataUrl } from "@/lib/thumb";
@@ -88,20 +88,34 @@ export default async function PaintingPage({ params }: { params: Promise<{ slug:
   const tags = getTagsFor(painting.id);
   const { prev, next } = neighbours(painting.sortOrder, painting.id);
 
-  // One painting, one photograph (PLAN.md §5) - there is no gallery of angles
-  // to page through, so the work simply fills the frame.
-  const primary = imgs.find((i) => i.isPrimary) ?? imgs[0];
   /*
-   * height / width. The PROCESSED IMAGE wins over the canvas centimetres, the
-   * same precedence the cards use - the hero is sized from this, so if the two
-   * disagree the frame would not match the painting inside it.
+   * The main photograph first, then the canvas on its own when there is one
+   * (PLAN.md §5). A second photo still being processed is left out rather than
+   * offered as an empty frame; the first keeps its placeholder.
+   *
+   * ratio is height / width. The PROCESSED IMAGE wins over the canvas
+   * centimetres, the same precedence the cards use - the hero is sized from
+   * this, so if the two disagree the frame would not match what is inside it.
    */
-  const ratio =
-    primary?.width && primary?.height
-      ? primary.height / primary.width
-      : painting.widthCm && painting.heightCm
-        ? painting.heightCm / painting.widthCm
-        : 1;
+  const canvasRatio =
+    painting.widthCm && painting.heightCm ? painting.heightCm / painting.widthCm : 1;
+  const shown = imgs.filter((img, i) => i === 0 || img.derivedHash).slice(0, 2);
+  const photos: PhotoView[] = (shown.length ? shown : [null]).map((img, i) => {
+    const hash = img?.derivedHash ?? null;
+    const w = img?.width ?? null;
+    return {
+      id: img?.id ?? 0,
+      label: i === 0 ? "התמונה הראשית" : "הציור בלבד",
+      thumb: hash ? derivativeUrl(hash, DERIVATIVE_WIDTHS[0], "webp") : null,
+      avif: hash && w ? srcSet(hash, w, "avif") : null,
+      webp: hash && w ? srcSet(hash, w, "webp") : null,
+      fallback: hash ? fallbackUrl(hash) : null,
+      placeholder: thumbhashDataUrl(img?.thumbhash),
+      width: w,
+      height: img?.height ?? null,
+      ratio: w && img?.height ? img.height / w : canvasRatio,
+    };
+  });
 
   const paragraphs = (painting.story ?? "").split(/\n{2,}/).filter((p) => p.trim());
 
@@ -138,33 +152,7 @@ export default async function PaintingPage({ params }: { params: Promise<{ slug:
           </Link>
 
           <div className={s.top}>
-            <div className={s.art}>
-              {/* --r lets the CSS cap the hero by HEIGHT as well as width, so
-                  the whole painting fits the screen without being cropped. */}
-              <div className={s.heroFrame} style={{ "--r": ratio } as React.CSSProperties}>
-                <BlurImage
-                  alt={painting.title}
-                  avif={
-                    primary?.derivedHash && primary.width
-                      ? srcSet(primary.derivedHash, primary.width, "avif")
-                      : null
-                  }
-                  webp={
-                    primary?.derivedHash && primary.width
-                      ? srcSet(primary.derivedHash, primary.width, "webp")
-                      : null
-                  }
-                  fallback={primary?.derivedHash ? fallbackUrl(primary.derivedHash) : null}
-                  placeholder={thumbhashDataUrl(primary?.thumbhash)}
-                  width={primary?.width ?? null}
-                  height={primary?.height ?? null}
-                  ratio={ratio}
-                  sizes="(min-width: 900px) 760px, 100vw"
-                  priority
-                />
-              </div>
-
-            </div>
+            <PaintingPhotos photos={photos} alt={painting.title} />
 
             {/* Title and her telling together; the wall label beneath them. */}
             <div className={s.side}>

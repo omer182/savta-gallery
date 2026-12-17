@@ -13,6 +13,7 @@
   margin: 0 0 20px;
 }
 .prose p {
+  white-space: pre-line; /* keeps the line break in her sign-off */
   font-family: var(--serif);
   font-weight: 400;
   font-size: clamp(19px, 2.4vw, 21px);

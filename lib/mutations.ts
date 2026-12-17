@@ -93,7 +93,7 @@ function applyTags(paintingId: number, names: string[]) {
 }
 
 /**
- * Attaches THE photograph. One painting has exactly one image (PLAN.md §5).
+ * Attaches THE photograph: an upload is always the main image (PLAN.md §5).
  *
  * Enforced here and not merely in the UI, so nothing upstream can quietly grow
  * a second one: only the first id is taken, and attaching a new photograph
