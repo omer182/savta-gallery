@@ -10,7 +10,7 @@ import s from "./landing.module.css";
 /**
  * The front door.
  *
- * The gallery is fifty years of work; opening straight onto five hundred
+ * The gallery is a whole archive; opening straight onto five hundred
  * paintings gives a visitor nowhere to stand. This is the pause before that —
  * her name and one way in. Deliberately nothing else — not a count, not a
  * sentence about the work. A door with copy on it is not a door.

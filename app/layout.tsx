@@ -94,7 +94,7 @@ const CLIENT_PROBE = [
 
 export const metadata: Metadata = {
   title: "בלומה שורצברג קמין",
-  description: "ארכיון הציורים של בלומה שורצברג קמין — חמישים שנות עבודה, והסיפורים שמאחוריהם.",
+  description: "ארכיון הציורים של בלומה שורצברג קמין, והסיפורים שמאחוריהם.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

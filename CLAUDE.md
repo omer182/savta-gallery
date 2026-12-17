@@ -1,7 +1,7 @@
 # CLAUDE.md — Savta Gallery
 
-Public museum-style gallery + phone-friendly admin for Bluma Swhartzberg Kamin's 50+ years
-of paintings. Full spec: **[PLAN.md](PLAN.md)**.
+Public museum-style gallery + phone-friendly admin for Bluma Swhartzberg Kamin's paintings
+(from 1998 on). Full spec: **[PLAN.md](PLAN.md)**.
 
 Visual target: the **Hebrew RTL mock** —
 `https://claude.ai/code/artifact/f0b95667-9775-4d42-a7cb-286ecbb48017`.
