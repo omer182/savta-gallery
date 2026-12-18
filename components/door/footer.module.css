@@ -1,0 +1,36 @@
+/* The front door's footer: small, thin, light type on the dark room. */
+.foot {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 14px var(--pad);
+  padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  font-family: var(--sans);
+  font-size: 11.5px;
+  font-weight: 300;
+  color: rgba(247, 244, 238, 0.5);
+  text-align: center;
+}
+.main {
+  grid-column: 2;
+  min-width: 0;
+}
+.link {
+  color: inherit;
+}
+.link:hover {
+  color: rgba(247, 244, 238, 0.85);
+}
+/* Column 3 is the physical left under dir="rtl", the same place as the
+   gallery footer's version. */
+.version {
+  grid-column: 3;
+  justify-self: end;
+  white-space: nowrap;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.55;
+}
