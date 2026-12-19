@@ -3,7 +3,10 @@ import { GalleryFeed } from "@/components/GalleryFeed";
 import { GallerySearch } from "@/components/GallerySearch";
 import s from "@/components/gallery.module.css";
 import { PublicShell } from "@/components/PublicShell";
+import { Salon } from "@/components/views/Salon";
+import { Years } from "@/components/views/Years";
 import { toCardView } from "@/lib/cardView";
+import { allWorks } from "@/lib/galleryWorks";
 import { countPublished, listPublished, listTagsInUse } from "@/lib/queries";
 
 /**
@@ -17,21 +20,37 @@ import { countPublished, listPublished, listTagsInUse } from "@/lib/queries";
  */
 export const dynamic = "force-dynamic";
 
+/** The ways to look at the gallery. The first is the default and needs no ?view=. */
+const VIEWS = [
+  { key: "mosaic", name: "פסיפס" },
+  { key: "wall", name: "קיר מוזיאון" },
+  { key: "years", name: "לפי שנים" },
+] as const;
+type ViewKey = (typeof VIEWS)[number]["key"];
+
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ tag?: string; page?: string; q?: string }>;
+  searchParams: Promise<{ tag?: string; page?: string; q?: string; view?: string }>;
 }) {
   const sp = await searchParams;
   const tag = sp.tag;
   const page = Math.max(1, Number(sp.page) || 1);
+  const view: ViewKey = VIEWS.some((v) => v.key === sp.view) ? (sp.view as ViewKey) : "mosaic";
 
-  const { items, hasMore } = listPublished({ tag, page });
+  const { items, hasMore } = view === "mosaic" ? listPublished({ tag, page }) : { items: [], hasMore: false };
+  const works = view === "mosaic" ? [] : allWorks(tag);
   const allTags = listTagsInUse();
   const total = countPublished();
 
-  const tagHref = (slug?: string) =>
-    slug ? `/gallery?tag=${encodeURIComponent(slug)}` : "/gallery";
+  const href = (v: ViewKey, slug?: string) => {
+    const qs = new URLSearchParams();
+    if (v !== "mosaic") qs.set("view", v);
+    if (slug) qs.set("tag", slug);
+    const str = qs.toString();
+    return str ? `/gallery?${str}` : "/gallery";
+  };
+  const tagHref = (slug?: string) => href(view, slug);
 
   return (
     <PublicShell current="gallery" count={total}>
@@ -40,8 +59,21 @@ export default async function Home({
           initialQuery={sp.q ?? ""}
           tags={
             <div className={s.tagbar}>
+              <nav className={s.views} aria-label="תצוגה">
+                {VIEWS.map((v) => (
+                  <Link
+                    key={v.key}
+                    href={href(v.key, tag)}
+                    scroll={false}
+                    className={`${s.viewBtn} ${view === v.key ? s.viewOn : ""}`}
+                    aria-current={view === v.key ? "page" : undefined}
+                  >
+                    {v.name}
+                  </Link>
+                ))}
+              </nav>
               <div className={s.tagscroll}>
-                <Link href="/gallery" className={`${s.tag} ${!tag ? s.tagOn : ""}`}>
+                <Link href={tagHref()} className={`${s.tag} ${!tag ? s.tagOn : ""}`}>
                   הכול
                 </Link>
                 {allTags.map((t) => (
@@ -57,7 +89,15 @@ export default async function Home({
             </div>
           }
         >
-          {items.length === 0 ? (
+          {view !== "mosaic" ? (
+            works.length === 0 ? (
+              <div className={s.empty}>אין כאן ציורים עדיין.</div>
+            ) : view === "wall" ? (
+              <Salon key={tag ?? "all"} works={works} />
+            ) : (
+              <Years key={tag ?? "all"} works={works} />
+            )
+          ) : items.length === 0 ? (
             <div className={s.empty}>אין כאן ציורים עדיין.</div>
           ) : (
           /*

@@ -273,6 +273,44 @@
 .tagbar {
   margin-block: 18px 16px;
 }
+/* The view switch: a quiet segmented control above the subjects. */
+.views {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  margin-bottom: 14px;
+  border-radius: 999px;
+  background: var(--line-soft);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.views::-webkit-scrollbar {
+  display: none;
+}
+.viewBtn {
+  flex: 0 0 auto;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  color: var(--muted-lt);
+  white-space: nowrap;
+  transition: background 0.3s, color 0.3s, box-shadow 0.3s;
+}
+.viewBtn:hover {
+  color: var(--ink);
+}
+.viewOn {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+@media (max-width: 420px) {
+  .viewBtn {
+    padding: 6px 11px;
+    font-size: 13px;
+  }
+}
 .tagscroll {
   display: flex;
   gap: 18px;
